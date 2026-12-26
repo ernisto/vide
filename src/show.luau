@@ -21,8 +21,8 @@ local function show<T, Obj>(
         if v then filtered_input(v) end
     end)
 
-    local input_is_truthy = derive(function()
-        return not not read(input)
+    local input_is_truthy = derive(function(): boolean
+        return read(input) and true or false
     end)
 
     return switch(input_is_truthy) {

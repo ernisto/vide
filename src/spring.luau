@@ -1,4 +1,5 @@
 local read = require "./read"
+local source = require "./source"
 local graph = require "./graph"
 type Node<T> = graph.Node<T>
 type SourceNode<T> = graph.SourceNode<T>
@@ -34,7 +35,7 @@ type SpringState<T> = {
     source_value: T -- current value of spring input source
 }
 
-type SpringSettings<T> = ({
+export type SpringPatch<T> = ({
     position: T?,
     velocity: T?,
     impulse: T?
@@ -134,7 +135,7 @@ setmetatable(vec6_to_type, invalid_type)
 local springs: { [SpringState<unknown>]: SourceNode<unknown> } = {}
 setmetatable(springs :: any, { __mode = "v" })
 
-local function spring<T>(source: read.Read<T>, period: number?, damping_ratio: number?): ((T?) -> T, SpringSettings<T>)
+local function spring<T>(source: () -> T, period: number?, damping_ratio: number?): (source.Source<T>, SpringPatch<T>)
     local owner = assert_stable_scope()
 
     -- https://en.wikipedia.org/wiki/Damping
@@ -209,7 +210,7 @@ local function spring<T>(source: read.Read<T>, period: number?, damping_ratio: n
 
         -- schedule spring
         springs[data] = output
-    end :: SpringSettings<T>
+    end :: SpringPatch<T>
 
     return function(...)
         if select("#", ...) == 0 then -- no args were given

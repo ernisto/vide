@@ -20,4 +20,4 @@ local function untrack<T>(source: read.Read<T>): T
     return result :: T
 end
 
-return untrack :: ( <T>(fn: () -> T) -> T ) & ( (fn: () -> ()) -> () )
+return (untrack :: any) :: <V>(value: V) -> read.Unread<V>

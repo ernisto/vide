@@ -5,7 +5,8 @@ local push_parent = graph.push_parent
 local push_child = graph.push_child
 local update_descendants = graph.update_descendants
 
-export type Source<T> = (value: T?) -> T
+-- variadic, so it fits getters `() -> T` and callbacks `(T) -> ...any`
+export type Source<T> = (...T) -> T
 
 local function source<T>(initial_value: T): Source<T>
     local node = create_source_node(initial_value)
