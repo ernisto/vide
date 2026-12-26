@@ -736,6 +736,31 @@ TEST("async derive()", function()
         CHECK(done_count == 1)
     end
 
+    do CASE "rerun while yielded inside untrack"
+        local a = source(1)
+        local runs = 0
+
+        local c, _c = derive(function(): number
+            runs += 1
+            local value = a()
+            untrack(wait)
+            return value
+        end)
+        CHECK(_c.pending)
+
+        a(2)
+        CHECK(_c.ok and _c.pending)
+        CHECK(coroutine.status(table.remove(q, 1) :: thread) == "dead")
+
+        resume()
+        CHECK(not _c.pending and c() == 2)
+
+        a(3)
+        CHECK(_c.pending)
+        resume()
+        CHECK(c() == 3 and runs == 3)
+    end
+
     do CASE "garbage collection"
         local a = source(1)
 

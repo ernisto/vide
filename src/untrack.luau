@@ -9,12 +9,12 @@ local function untrack<T>(source: read.Read<T>): T
     local scope = get_scope()
     if not scope then return source() end
 
-    -- sources are only tracked if the node in scope has an effect
-    local effect = scope.effect
-    scope.effect = false
+    -- kept off node.effect: a rerun while yielded here would call it
+    local untracked = scope.untracked
+    scope.untracked = true
 
     local ok, result = xpcall(source, debug.traceback)
-    scope.effect = effect :: () -> ()
+    scope.untracked = untracked
 
     if not ok then error(result, 0) end
     return result :: T

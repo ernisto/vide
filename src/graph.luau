@@ -16,6 +16,7 @@ export type Node<T> =  {
 
     ok: boolean,
     pending: NO_SPARSE | thread,
+    untracked: boolean,
 
     context: NO_SPARSE | { [number]: unknown },
     trace: { stackframe }?,
@@ -310,6 +311,7 @@ local function evaluate_node<T>(node: Node<T>)
     end
 
     flush_cleanups(node)
+    node.untracked = false -- a closed pending run may have left untrack() unrestored
     node.depth = if node.owner then node.owner.depth + 1 else 1
 
     run(node)
@@ -403,7 +405,7 @@ local function link_parent<T>(parent: SourceNode<any>, child: Node<any>)
 end
 local function push_child<T>(child: SourceNode<T>)
     local scope = get_scope()
-    if scope == nil or scope.effect == NO_SPARSE then return end
+    if scope == nil or scope.effect == NO_SPARSE or scope.untracked then return end
 
     if child.depth <= scope.depth then
         child.depth = scope.depth+1
@@ -411,7 +413,7 @@ local function push_child<T>(child: SourceNode<T>)
 end
 local function push_parent<T>(parent: SourceNode<T>)
     local scope = get_scope()
-    if scope == nil or scope.effect == NO_SPARSE then return end
+    if scope == nil or scope.effect == NO_SPARSE or scope.untracked then return end
 
     if scope.depth <= parent.depth then
         scope.depth = parent.depth+1
@@ -429,6 +431,7 @@ local function create_node<T>(owner: NO_SPARSE | Node<any>, effect: NO_SPARSE | 
         cleanups = NO_SPARSE,
 
         pending = NO_SPARSE,
+        untracked = false,
         ok = true,
 
         trace = if flags.strict then tracestack(2) else nil,
